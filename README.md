@@ -20,4 +20,35 @@ Automatizare macOS pentru reînnoirea instalării de dezvoltare Ritvara pe un iP
 
 Fluxul complet a fost testat prin LaunchAgent. Rularea a sincronizat sursele, a compilat și semnat aplicația și extensia, a instalat Ritvara pe iPhone prin rețeaua locală și a înregistrat noul build. Jurnalele locale se găsesc în `~/Library/Logs/Ritvara/`.
 
-Acest repository documentează automatizarea locală.
+Acest repository conține sursele și documentația automatizării locale.
+
+## Fișiere
+
+| Fișier | Rol |
+| --- | --- |
+| [renew-ios.sh](renew-ios.sh) | Verifică profilurile, compilează și reinstalează aplicația. |
+| [sync-sources.sh](sync-sources.sh) | Pornește sincronizarea și înlocuiește atomic copia de lucru. |
+| [RitvaraSync.swift](RitvaraSync.swift) | Componenta locală care solicită acces la Documents și copiază proiectul. |
+| [Info.plist](Info.plist) | Metadatele componentei Ritvara Sync și descrierea permisiunii macOS. |
+| [com.ritvara.renew.plist](com.ritvara.renew.plist) | Șablon LaunchAgent cu programarea verificărilor. |
+
+Configurația este specifică proiectului Ritvara. Pentru o instalare pe alt Mac, adaptează căile proiectului, schema, numele aplicației și al extensiei, precum și calea buildului inițial deja instalat. Înlocuiește `__HOME__` și `__DEVICE_ID__` din șablon cu valorile locale. ID-ul dispozitivului se poate afla cu `xcrun devicectl list devices`.
+
+## Oprire și repornire
+
+MacBook-ul poate fi închis și pornit normal. După autentificare, LaunchAgent verifică din nou sursele și profilurile. În repaus verificările așteaptă trezirea. Dacă Mac-ul rămâne oprit până după expirarea profilurilor, Ritvara poate deveni temporar indisponibilă până la o reînnoire reușită.
+
+Pentru a opri automatizarea voluntar, așteaptă finalizarea unei eventuale compilări sau instalări înainte de a descărca agentul:
+
+```bash
+launchctl print gui/$(id -u)/com.ritvara.renew
+launchctl bootout gui/$(id -u)/com.ritvara.renew
+launchctl disable gui/$(id -u)/com.ritvara.renew
+```
+
+Pentru a reactiva automatizarea:
+
+```bash
+launchctl enable gui/$(id -u)/com.ritvara.renew
+launchctl bootstrap gui/$(id -u) "$HOME/Library/LaunchAgents/com.ritvara.renew.plist"
+```
